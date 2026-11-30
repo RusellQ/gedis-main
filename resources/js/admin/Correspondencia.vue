@@ -728,7 +728,7 @@ export default {
       if (!confirm.isConfirmed) return;
 
       try {
-        await axios.delete(`/api/correspondencia/${id}`);
+        await axios.post(`/api/correspondencia/${id}`);
         this.mostrarAlerta('Correspondencia eliminada', 'success');
         this.cargarCorrespondencias();
       } catch (error) {

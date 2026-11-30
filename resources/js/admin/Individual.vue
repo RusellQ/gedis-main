@@ -183,9 +183,7 @@ export default {
     if (!isConfirmed) return;
 
     try {
-        await axios.delete(`/bajaexpediente/${this.expediente.id}`, {
-            data: { motivo_baja }  // Enviamos el motivo en el body
-        });
+        await axios.post(`/bajaexpediente/${this.expediente.id}`, { motivo_baja });
 
         // Mostrar alerta con timer y sin botón de confirmar
         await Swal.fire({

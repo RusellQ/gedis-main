@@ -174,20 +174,20 @@ Route::get('/subseries/{id}/expedientes', [SubserieController::class, 'expedient
 Route::post('/series', [SerieController::class, 'store']);
 
 Route::put('/admin/catalogo/fondos/{id}', [FondoController::class, 'update']);
-Route::delete('/admin/catalogo/fondos/{id}', [FondoController::class, 'destroy']);
+Route::match(['post', 'delete'], '/admin/catalogo/fondos/{id}', [FondoController::class, 'destroy']);
 Route::put('/admin/catalogo/subfondos/{id}', [SubfondoController::class, 'update']);
-Route::delete('/admin/catalogo/subfondos/{id}', [SubfondoController::class, 'destroy']);
+Route::match(['post', 'delete'], '/admin/catalogo/subfondos/{id}', [SubfondoController::class, 'destroy']);
 Route::put('/admin/catalogo/secciones/{id}', [SeccionController::class, 'update']);
-Route::delete('/admin/catalogo/secciones/{id}', [SeccionController::class, 'destroy']);
+Route::match(['post', 'delete'], '/admin/catalogo/secciones/{id}', [SeccionController::class, 'destroy']);
 Route::put('/admin/catalogo/series/{id}', [SerieController::class, 'update']);
-Route::delete('/admin/catalogo/series/{id}', [SerieController::class, 'destroy']);
+Route::match(['post', 'delete'], '/admin/catalogo/series/{id}', [SerieController::class, 'destroy']);
 Route::put('/admin/catalogo/subseries/{id}', [SubserieController::class, 'update']);
-Route::delete('/admin/catalogo/subseries/{id}', [SubserieController::class, 'destroy']);
+Route::match(['post', 'delete'], '/admin/catalogo/subseries/{id}', [SubserieController::class, 'destroy']);
 Route::put('/editarexpedientes/{id}', [ExpedienteController::class, 'actualizar']);
 Route::get('/expedienteindividual', function () {
     return view('administrativas.individual');
 });
-Route::delete('/bajaexpediente/{id}', [ExpedienteController::class, 'darDeBaja'])
+Route::match(['post', 'delete'], '/bajaexpediente/{id}', [ExpedienteController::class, 'darDeBaja'])
     ->name('expediente.baja')
     ->middleware('auth');
 Route::get('/expedienteid/{id}', [ExpedienteController::class, 'getExpedienteById']);
@@ -266,7 +266,7 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/list-users', [UsersController::class, 'listUsers'])->name('users.list');
-Route::delete('/users/{id}', [UsersController::class, 'destroy'])->name('users.destroy');
+Route::match(['post', 'delete'], '/users/{id}', [UsersController::class, 'destroy'])->name('users.destroy');
 Route::put('/users/{id}', [UsersController::class, 'update'])->name('users.update');
 
 
@@ -275,7 +275,7 @@ Route::get('/documentos/{documentId}', [DocumentoController::class, 'getDocument
 Route::get('/documentos', [DocumentoController::class, 'getAllDocuments']);
 Route::get('/documentosDesechados', [DocumentoController::class, 'getAllDocumentsDesechados']);
 Route::post('/documentos', [DocumentoController::class, 'storeDocument']);
-Route::delete('/documentos/{documentId}', [DocumentoController::class, 'deleteDocument']);
+Route::match(['post', 'delete'], '/documentos/{documentId}', [DocumentoController::class, 'deleteDocument']);
 Route::post('/documentos/update/{documentId}', [DocumentoController::class, 'updateDocument']);
 Route::get('/ultimos-documentos', [DocumentoController::class, 'obtenerUltimosDocumentos']);
 
@@ -297,7 +297,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/correspondencia', [CorrespondenciaController::class, 'store']);
     Route::get('/api/correspondencia/{id}', [CorrespondenciaController::class, 'show']);
     Route::put('/api/correspondencia/{id}', [CorrespondenciaController::class, 'update']);
-    Route::delete('/api/correspondencia/{id}', [CorrespondenciaController::class, 'destroy']);
+    Route::match(['post', 'delete'], '/api/correspondencia/{id}', [CorrespondenciaController::class, 'destroy']);
     Route::post('/api/correspondencia/{id}/emitir', [CorrespondenciaController::class, 'emitir']);
     Route::post('/api/correspondencia/{id}/remitir', [CorrespondenciaController::class, 'remitir']);
     Route::post('/api/correspondencia/{id}/archivar', [CorrespondenciaController::class, 'archivar']);

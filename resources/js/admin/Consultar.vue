@@ -592,7 +592,7 @@ export default {
         cancelButtonText: 'Cancelar'
       }).then((result) => {
         if (result.isConfirmed) {
-          axios.delete(`/documentos/${idDocumento}`)
+          axios.post(`/documentos/${idDocumento}`)
             .then(() => {
               Swal.fire('Eliminado', 'El documento ha sido eliminado', 'success');
               this.getAllDocuments();

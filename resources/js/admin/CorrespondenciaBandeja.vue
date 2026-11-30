@@ -295,7 +295,7 @@ export default {
       });
       if (!conf.isConfirmed) return;
       try {
-        await axios.delete(`/api/correspondencia/${id}`);
+        await axios.post(`/api/correspondencia/${id}`);
         this.alerta('Eliminado', 'success');
         this.cargar();
       } catch (e) {

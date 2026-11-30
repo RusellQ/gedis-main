@@ -680,7 +680,7 @@ export default {
           serie: `/admin/catalogo/series/${item.id}`,
           subserie: `/admin/catalogo/subseries/${item.id}`,
         }
-        await axios.delete(paths[this.activeTab])
+        await axios.post(paths[this.activeTab])
         Swal.fire({ icon: 'success', title: 'Eliminado', text: 'Registro eliminado correctamente.', confirmButtonColor: '#AB0A3D' })
         if (this.editingId === item.id) this.resetForm()
         await this.refrescarNivelActual()

@@ -295,7 +295,7 @@ export default {
       if (!confirm.isConfirmed) return;
 
       try {
-        await axios.delete(`/api/correspondencia/${id}`);
+        await axios.post(`/api/correspondencia/${id}`);
         Swal.fire('Eliminado', 'La correspondencia fue eliminada.', 'success');
         this.cargarDatos();
       } catch (error) {

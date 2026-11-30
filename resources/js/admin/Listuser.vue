@@ -297,7 +297,7 @@ export default {
         cancelButtonText: 'Cancelar'
       }).then((result) => {
         if (result.isConfirmed) {
-          axios.delete(`/users/${user._id}`)
+          axios.post(`/users/${user._id}`)
             .then(response => {
               Swal.fire(
                 'Eliminado',
