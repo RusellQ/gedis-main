@@ -310,8 +310,6 @@
                 <option>Factura</option>
                 <option>Plano</option>
                 <option>Fotografía</option>
-                <option>Video</option>
-                <option>Audio</option>
                 <option>Anexo</option>
               </select>
 

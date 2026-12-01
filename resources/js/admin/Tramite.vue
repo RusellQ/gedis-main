@@ -203,8 +203,6 @@
                 <option>Factura</option>
                 <option>Plano</option>
                 <option>Fotografía</option>
-                <option>Video</option>
-                <option>Audio</option>
                 <option>Anexo</option>
               </select>
               <label class="field-label">Nombre</label>
