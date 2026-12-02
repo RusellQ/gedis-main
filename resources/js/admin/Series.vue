@@ -300,7 +300,7 @@
               </div>
 
               <div class="col-12">
-                <label>Observaciones</label>
+                <label>Descripción del asunto del expediente</label>
                 <input v-model="nuevoExpediente.observacion" class="form-control" />
               </div>
 

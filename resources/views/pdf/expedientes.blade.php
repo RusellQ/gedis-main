@@ -159,7 +159,7 @@
             <td>{{ $exp->nombre }}</td>
 
             <!-- Descripción -->
-            <td>{{ $exp->descripcion_expediente }}</td>
+            <td>{{ $exp->observacion }}</td>
 
             <!-- Fechas extremas -->
             <td>

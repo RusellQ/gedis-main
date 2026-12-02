@@ -144,7 +144,7 @@
             </div>
 
             <div class="form-group field-span-2">
-              <label>Observaciones</label>
+              <label>Descripción del asunto del expediente</label>
               <input v-model="nuevoExpediente.observacion" class="form-control" />
             </div>
           </div>
