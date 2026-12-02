@@ -133,7 +133,7 @@
           </div>
 
           <p v-if="expediente.observacion" class="exp-obs">
-            <strong>Observaciones:</strong> {{ expediente.observacion }}
+            <strong>Descripción del asunto del expediente:</strong> {{ expediente.observacion }}
           </p>
 
           <div class="exp-actions">
@@ -249,7 +249,7 @@
                 </div>
 
                 <div class="field field-wide">
-                  <label class="field-label">Observación</label>
+                  <label class="field-label">Descripción del asunto del expediente</label>
                   <input v-model="expedienteActual.observacion" type="text" class="form-control">
                 </div>
 
