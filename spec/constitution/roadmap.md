@@ -30,6 +30,7 @@
 22. **[004 · Módulo de Correspondencia](../features/004-modulo-correspondencia/)** — Recepción y control de documentos con editor WYSIWYG, firma electrónica SAT (con modo sandbox) y adjunción de PDFs.
 23. **[006 · Contraseña temporal en el primer inicio](../features/006-contrasena-temporal-primer-inicio/)** — La contraseña del alta, y la que el administrador asigne después desde el listado, es temporal: en el siguiente inicio hay que cambiarla antes de usar el sistema.
 24. **[007 · Bajas por POST](../features/007-bajas-por-post/)** — Las nueve bajas (catálogo, usuarios, documentos, expediente y correspondencia) aceptan `POST` porque el dominio publicado bloquea `DELETE`. La lógica de negocio no cambia.
+25. **[008 · Unidades documentales en el reporte de expedientes](../features/008-reporte-unidades-documentales/)** — casilla por expediente y PDF aparte, agrupado por expediente, con tipo, nombre y descripción de sus unidades.
 
 ## Siguiente 🔜
 

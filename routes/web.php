@@ -153,6 +153,7 @@ Route::get('/catalogosecciones/pdf', [CatalogoDocumentalController::class, 'gene
 
 Route::get('/reportes/filtrar', [ReporteController::class, 'filtrar']);
 Route::get('/reportes/pdf', [ReporteController::class, 'generarPDF']);
+Route::get('/reportes/unidades/pdf', [ReporteController::class, 'generarPdfUnidades']);
 
 Route::get('/catalogo/fondos', [CatalogoArchivisticoController::class, 'obtenerFondos']);
 Route::get('/catalogo/secciones', [CatalogoArchivisticoController::class, 'obtenerSecciones']);
