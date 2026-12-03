@@ -32,6 +32,7 @@
 24. **[007 · Bajas por POST](../features/007-bajas-por-post/)** — Las nueve bajas (catálogo, usuarios, documentos, expediente y correspondencia) aceptan `POST` porque el dominio publicado bloquea `DELETE`. La lógica de negocio no cambia.
 25. **[008 · Unidades documentales en el reporte de expedientes](../features/008-reporte-unidades-documentales/)** — casilla por expediente y PDF aparte, agrupado por expediente, con tipo, nombre y descripción de sus unidades.
 26. **[009 · Plazo de trámite y paso a concentración](../features/009-plazo-tramite-a-concentracion/)** — en trámite, la campana y el paso automático usan la fecha de creación más el `plazo_at` de la serie. Si ese plazo ya se cumplió, el expediente pasa a concentración.
+27. **[010 · Plazo de concentración y decisión](../features/010-plazo-concentracion/)** — en concentración, la campana usa la fecha de ingreso más el `plazo_ac`. Si el plazo está por cumplirse o ya se cumplió, se amplía, se manda a histórico o se da de baja.
 
 ## Siguiente 🔜
 

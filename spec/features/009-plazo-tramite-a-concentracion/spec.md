@@ -25,6 +25,7 @@ Personal operativo y de archivo de AGQROO que captura expedientes y atiende la c
 - [x] Si esa fecha es hoy o ya pasó, el expediente pasa a concentración: al guardarlo, al editarlo, al abrir el sistema en su dependencia y departamento, y con el comando diario.
 - [x] La fecha en que se captura el registro en GEDIS no entra en el cálculo. Sin fecha de creación o sin `plazo_at` en la serie, el expediente no se mueve ni entra en este aviso.
 - [x] El aviso de trámite sigue limitado a la dependencia y el departamento del usuario.
+- [x] Al pasar a concentración, a mano o en automático, se guarda `fecha_concentracion` en `expedientes` con el día del cambio. Si ya tenía fecha, no se modifica.
 
 ## Fuera de alcance
 

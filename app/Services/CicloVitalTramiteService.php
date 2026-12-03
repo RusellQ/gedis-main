@@ -77,9 +77,79 @@ class CicloVitalTramiteService
         }
 
         $expediente->estado = 'en_concentracion';
+        self::asignarFechaConcentracionSiFalta($expediente);
         $expediente->save();
 
         return true;
+    }
+
+    /**
+     * Anota el día en que el expediente entra a concentración.
+     * Si la fecha ya existe, no la cambia.
+     */
+    public static function asignarFechaConcentracionSiFalta(Expediente $expediente, ?Carbon $hoy = null): bool
+    {
+        if ($expediente->estado !== 'en_concentracion' || self::tieneFechaConcentracion($expediente)) {
+            return false;
+        }
+
+        $expediente->fecha_concentracion = self::dia($hoy)->toDateString();
+
+        return true;
+    }
+
+    public static function asegurarFechaConcentracion(Expediente $expediente, ?Carbon $hoy = null): bool
+    {
+        if (!self::asignarFechaConcentracionSiFalta($expediente, $hoy)) {
+            return false;
+        }
+
+        $expediente->save();
+
+        return true;
+    }
+
+    /**
+     * Expedientes que ya estaban en concentración antes de existir la columna.
+     * Si el plazo de trámite ya se cumplió, la entrada es esa fecha límite.
+     * Si se mandó antes, la entrada es el día en que se registra.
+     */
+    public static function fechaIngresoYaEnConcentracion(Expediente $expediente, ?Carbon $hoy = null): string
+    {
+        $dia = self::dia($hoy);
+        $limite = self::fechaLimiteDe($expediente);
+
+        if ($limite && $limite->lte($dia)) {
+            return $limite->toDateString();
+        }
+
+        return $dia->toDateString();
+    }
+
+    public static function rellenarFechasConcentracionExistentes(?int $dependenciaId = null, ?int $departamentoId = null): int
+    {
+        $query = Expediente::query()
+            ->with(['serie:id,plazo_at'])
+            ->where('estado', 'en_concentracion')
+            ->whereNull('fecha_concentracion');
+
+        if ($dependenciaId) {
+            $query->where('id_dependencia', $dependenciaId);
+        }
+
+        if ($departamentoId) {
+            $query->where('id_departamento', $departamentoId);
+        }
+
+        $escritas = 0;
+
+        foreach ($query->get() as $expediente) {
+            $expediente->fecha_concentracion = self::fechaIngresoYaEnConcentracion($expediente);
+            $expediente->save();
+            $escritas++;
+        }
+
+        return $escritas;
     }
 
     public static function promoverVencidos(?int $dependenciaId = null, ?int $departamentoId = null): int
@@ -112,7 +182,25 @@ class CicloVitalTramiteService
             return 0;
         }
 
-        return Expediente::whereIn('id', $ids)->update(['estado' => 'en_concentracion']);
+        $hoy = Carbon::today()->toDateString();
+
+        $sinFecha = Expediente::whereIn('id', $ids)
+            ->whereNull('fecha_concentracion')
+            ->update([
+                'estado' => 'en_concentracion',
+                'fecha_concentracion' => $hoy,
+            ]);
+
+        $conFecha = Expediente::whereIn('id', $ids)
+            ->whereNotNull('fecha_concentracion')
+            ->update(['estado' => 'en_concentracion']);
+
+        return $sinFecha + $conFecha;
+    }
+
+    private static function tieneFechaConcentracion(Expediente $expediente): bool
+    {
+        return $expediente->fecha_concentracion !== null && $expediente->fecha_concentracion !== '';
     }
 
     public static function expedientesPorVencer(int $dependenciaId, int $departamentoId): Collection

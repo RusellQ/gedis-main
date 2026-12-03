@@ -13,6 +13,7 @@
 - [x] Aplicar la promoción al crear, editar y cambiar a trámite.
 - [x] Ajustar la campana y el texto del aviso.
 - [x] Comando `expedientes:promover-tramite` programado cada día.
+- [x] Escribir `fecha_concentracion` al pasar a concentración, manual o automático, sin pisar una fecha ya guardada. La columna se creó directo en MySQL, sin migración.
 - [x] Mostrar en las pantallas de alta y edición el mensaje cuando el expediente queda en concentración.
 - [x] Sin migración ni variables de entorno nuevas.
 

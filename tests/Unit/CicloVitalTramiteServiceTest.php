@@ -62,6 +62,27 @@ class CicloVitalTramiteServiceTest extends TestCase
         $this->assertFalse(CicloVitalTramiteService::estaPorVencer($expediente));
     }
 
+    public function test_anota_la_fecha_de_hoy_al_entrar_a_concentracion_y_no_la_pisa(): void
+    {
+        Carbon::setTestNow('2026-12-03');
+        $expediente = $this->expedienteEnTramite('2026-06-17', 3);
+        $expediente->estado = 'en_concentracion';
+
+        $this->assertTrue(CicloVitalTramiteService::asignarFechaConcentracionSiFalta($expediente));
+        $this->assertSame('2026-12-03', $expediente->fecha_concentracion->toDateString());
+        $this->assertFalse(CicloVitalTramiteService::asignarFechaConcentracionSiFalta($expediente));
+    }
+
+    public function test_quien_ya_estaba_en_concentracion_usa_el_cierre_de_tramite_si_ya_paso(): void
+    {
+        Carbon::setTestNow('2026-12-03');
+        $vencido = $this->expedienteEnTramite('2020-06-04', 3);
+        $anticipado = $this->expedienteEnTramite('2026-06-17', 3);
+
+        $this->assertSame('2023-06-04', CicloVitalTramiteService::fechaIngresoYaEnConcentracion($vencido));
+        $this->assertSame('2026-12-03', CicloVitalTramiteService::fechaIngresoYaEnConcentracion($anticipado));
+    }
+
     public function test_no_promueve_si_no_esta_en_tramite_o_no_hay_plazo(): void
     {
         Carbon::setTestNow('2026-12-03');

@@ -14,8 +14,10 @@ class PromoverTramiteVencido extends Command
     public function handle(): int
     {
         $movidos = CicloVitalTramiteService::promoverVencidos();
+        $fechadas = CicloVitalTramiteService::rellenarFechasConcentracionExistentes();
 
         $this->info("Expedientes pasados a concentración: {$movidos}");
+        $this->info("Fechas de ingreso a concentración registradas: {$fechadas}");
 
         return self::SUCCESS;
     }
