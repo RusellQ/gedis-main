@@ -835,7 +835,7 @@ export default {
         this.expedientes.push(expediente);
         this.filtros.idExpediente = expediente.id;
         this.modalExpediente.hide();
-        this.mostrarAlerta('Expediente creado correctamente', 'success');
+        this.mostrarAlerta(response.data?.message || 'Expediente creado correctamente', 'success');
         this.tabActiva = 'unidades';
         await this.cargarCorrespondencias();
         this.abrirModalUnidad();

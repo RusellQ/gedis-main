@@ -449,8 +449,8 @@ export default {
 
       axios
         .put(`/editarexpedientes/${this.expedienteActual.id}`, datosOperativos)
-        .then(() => {
-          alert('Expediente actualizado correctamente')
+        .then((response) => {
+          alert(response.data?.message || 'Expediente actualizado correctamente')
           this.modalEditar.hide()
           this.cargarExpedientes()
         })

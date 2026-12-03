@@ -381,13 +381,13 @@ const crearExpediente = async () => {
   }
 
   try {
-    await axios.post('/guardarexpediente', {
+    const { data } = await axios.post('/guardarexpediente', {
       ...nuevoExpediente.value,
       id_serie: selectedSerie.value,
       id_subserie: selectedSubserie.value || null,
     })
 
-    alert('Expediente creado correctamente.')
+    alert(data?.message || 'Expediente creado correctamente.')
     resetExpedienteForm()
     await cargarSiguienteCodigo()
   } catch (e) {

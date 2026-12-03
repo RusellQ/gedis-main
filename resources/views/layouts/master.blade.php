@@ -619,7 +619,7 @@
                                 <a class="dropdown-item d-flex align-items-center"
                                     href="{{ url('/expedienteindividual?id=' . $expediente->id) }}">
                                     <div>
-                                        <div class="small text-gray-500">Fecha cierre: {{ $expediente->fecha_cierre }}</div>
+                                        <div class="small text-gray-500">{{ $expediente->aviso_plazo ?? 'Fecha cierre: ' . $expediente->fecha_cierre }}</div>
                                         <span class="font-weight-bold text-danger">{{ $expediente->nombre }}</span>
                                     </div>
                                 </a>
@@ -635,7 +635,7 @@
                                 <a class="dropdown-item d-flex align-items-center"
                                     href="{{ url('/expedienteindividual?id=' . $expediente->id) }}">
                                     <div>
-                                        <div class="small text-gray-500">Fecha cierre: {{ $expediente->fecha_cierre }}</div>
+                                        <div class="small text-gray-500">{{ $expediente->aviso_plazo ?? 'Fecha cierre: ' . $expediente->fecha_cierre }}</div>
                                         <span class="font-weight-bold text-warning">{{ $expediente->nombre }}</span>
                                     </div>
                                 </a>

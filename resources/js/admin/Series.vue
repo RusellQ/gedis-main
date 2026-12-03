@@ -582,7 +582,11 @@ const crearExpediente = async () => {
       id_subserie: selectedSubserie.value || null
     }
 
-    await axios.post('/guardarexpediente', datosAEnviar)
+    const { data } = await axios.post('/guardarexpediente', datosAEnviar)
+
+    if (data?.promovido_a_concentracion) {
+      alert(data.message)
+    }
 
     bsModalExpediente.hide()
 
