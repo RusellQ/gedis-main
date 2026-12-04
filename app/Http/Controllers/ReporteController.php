@@ -85,7 +85,9 @@ class ReporteController extends Controller
         'serie.seccion.subfondo',
         'subserie',
         'instrumentoControl',
-        'unidadesDocumentales',
+        'unidadesDocumentales' => function ($q) {
+            $q->orderBy('id');
+        },
     ])->get();
 
     $expedientes->each->append(['clasificacion', 'caracter']);
@@ -162,7 +164,6 @@ public function generarPDF(Request $request)
         'serie.seccion.subfondo',
         'subserie',
         'instrumentoControl',
-        'unidadesDocumentales',
     ])->get();
 
     // Generar PDF
@@ -174,6 +175,82 @@ public function generarPDF(Request $request)
     ))->setPaper('legal', 'landscape');
 
     return $pdf->download('reporte_expedientes.pdf');
+}
+
+public function generarPdfUnidades(Request $request)
+{
+    $user = Auth::user();
+    $query = Expediente::query();
+
+    if ($user->id_dependencia) {
+        $query->where('id_dependencia', $user->id_dependencia);
+    }
+
+    $estadoFiltro = null;
+    if ($request->filled('estado')) {
+        $query->where('estado', $request->estado);
+        $estadoFiltro = $request->estado;
+    }
+
+    $fechaInicio = $request->fecha_inicio;
+    $fechaFin = $request->fecha_fin;
+
+    if ($request->filled('fecha_inicio') && $request->filled('fecha_fin')) {
+        $query->whereBetween('fecha_apertura', [$request->fecha_inicio, $request->fecha_fin]);
+    } elseif ($request->filled('fecha_inicio')) {
+        $query->where('fecha_apertura', '>=', $request->fecha_inicio);
+    } elseif ($request->filled('fecha_fin')) {
+        $query->where('fecha_apertura', '<=', $request->fecha_fin);
+    }
+
+    if ($request->filled('id_fondo')) {
+        $query->whereHas('serie.seccion', function ($q) use ($request) {
+            $q->where('id_fondo', $request->id_fondo);
+        });
+    }
+
+    if ($request->filled('id_subfondo')) {
+        $query->whereHas('serie.seccion', function ($q) use ($request) {
+            $q->where('id_subfondo', $request->id_subfondo);
+        });
+    }
+
+    if ($request->filled('id_seccion')) {
+        $query->whereHas('serie', function ($q) use ($request) {
+            $q->where('id_seccion', $request->id_seccion);
+        });
+    }
+
+    if ($request->filled('id_serie')) {
+        $query->where('id_serie', $request->id_serie);
+    }
+
+    if ($request->filled('id_subserie')) {
+        $query->where('id_subserie', $request->id_subserie);
+    }
+
+    $idsConUnidades = collect((array) $request->input('incluir_unidades', []))
+        ->filter(fn ($id) => is_numeric($id))
+        ->map(fn ($id) => (int) $id)
+        ->unique()
+        ->values();
+
+    $expedientes = $idsConUnidades->isEmpty()
+        ? collect()
+        : $query->whereIn('id', $idsConUnidades->all())->with([
+            'unidadesDocumentales' => function ($q) {
+                $q->orderBy('id');
+            },
+        ])->orderBy('clave')->get();
+
+    $pdf = Pdf::loadView('pdf.unidades_documentales', compact(
+        'expedientes',
+        'estadoFiltro',
+        'fechaInicio',
+        'fechaFin'
+    ))->setPaper('letter', 'portrait');
+
+    return $pdf->download('reporte_unidades_documentales.pdf');
 }
 
     public function fondos()

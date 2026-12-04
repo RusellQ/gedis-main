@@ -30,6 +30,9 @@
 22. **[004 · Módulo de Correspondencia](../features/004-modulo-correspondencia/)** — Recepción y control de documentos con editor WYSIWYG, firma electrónica SAT (con modo sandbox) y adjunción de PDFs.
 23. **[006 · Contraseña temporal en el primer inicio](../features/006-contrasena-temporal-primer-inicio/)** — La contraseña del alta, y la que el administrador asigne después desde el listado, es temporal: en el siguiente inicio hay que cambiarla antes de usar el sistema.
 24. **[007 · Bajas por POST](../features/007-bajas-por-post/)** — Las nueve bajas (catálogo, usuarios, documentos, expediente y correspondencia) aceptan `POST` porque el dominio publicado bloquea `DELETE`. La lógica de negocio no cambia.
+25. **[008 · Unidades documentales en el reporte de expedientes](../features/008-reporte-unidades-documentales/)** — casilla por expediente y PDF aparte, agrupado por expediente, con tipo, nombre y descripción de sus unidades.
+26. **[009 · Plazo de trámite y paso a concentración](../features/009-plazo-tramite-a-concentracion/)** — en trámite, la campana y el paso automático usan la fecha de creación más el `plazo_at` de la serie. Si ese plazo ya se cumplió, el expediente pasa a concentración.
+27. **[010 · Plazo de concentración y decisión](../features/010-plazo-concentracion/)** — en concentración, la campana usa la fecha de ingreso más el `plazo_ac`. Si el plazo está por cumplirse o ya se cumplió, se amplía, se manda a histórico o se da de baja.
 
 ## Siguiente 🔜
 

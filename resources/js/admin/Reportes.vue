@@ -4,13 +4,22 @@
       <div>
         <h1 class="page-title">Reporte de expedientes</h1>
         <p class="page-sub">
-          Filtre por estado, fechas de apertura y ubicación en el catálogo archivístico. El PDF usa los mismos criterios.
+          Filtre por estado, fechas de apertura y ubicación en el catálogo archivístico. El inventario sale en un PDF y las unidades de los expedientes marcados, en otro.
         </p>
       </div>
       <div class="head-actions">
         <span class="total-pill">{{ expedientesFiltrados.length }} expediente{{ expedientesFiltrados.length === 1 ? '' : 's' }}</span>
         <button type="button" class="btn-pdf" :disabled="descargando" @click="descargarPDF">
           {{ descargando ? 'Generando…' : 'Generar PDF' }}
+        </button>
+        <button
+          type="button"
+          class="btn-pdf-alt"
+          :disabled="descargando || !totalMarcados"
+          title="Genera un PDF aparte con las unidades de los expedientes marcados"
+          @click="descargarPdfUnidades"
+        >
+          PDF de unidades
         </button>
       </div>
     </header>
@@ -95,6 +104,14 @@
         aria-label="Buscar en los resultados"
         @input="paginaActual = 1"
       >
+      <button
+        type="button"
+        class="btn-ghost"
+        :disabled="!expedientesFiltrados.length"
+        @click="alternarTodas"
+      >
+        {{ todosMarcados ? 'Quitar todas' : 'Incluir todas' }}
+      </button>
     </div>
 
     <p v-if="error" class="alert-error" role="alert">{{ error }}</p>
@@ -122,26 +139,63 @@
               <th>Carácter</th>
               <th>Apertura</th>
               <th>Cierre</th>
+              <th class="cell-check">Incluir unidades</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="exp in expedientesPaginados" :key="exp.id">
-              <td class="cell-clave">{{ exp.clave || '—' }}</td>
-              <td>
-                <strong class="cell-nombre">{{ exp.nombre || 'Sin nombre' }}</strong>
-                <span v-if="exp.codigo" class="cell-code">{{ exp.codigo }}</span>
-              </td>
-              <td>
-                <span class="estado-pill" :class="'estado-' + (exp.estado || '')">
-                  {{ traducirEstado(exp.estado) }}
-                </span>
-              </td>
-              <td>{{ nombreSerie(exp) }}</td>
-              <td>{{ exp.clasificacion || '—' }}</td>
-              <td>{{ exp.caracter || '—' }}</td>
-              <td>{{ formatFecha(exp.fecha_apertura) }}</td>
-              <td>{{ formatFecha(exp.fecha_cierre) }}</td>
-            </tr>
+            <template v-for="exp in expedientesPaginados" :key="exp.id">
+              <tr>
+                <td class="cell-clave">{{ exp.clave || '—' }}</td>
+                <td>
+                  <strong class="cell-nombre">{{ exp.nombre || 'Sin nombre' }}</strong>
+                  <span v-if="exp.codigo" class="cell-code">{{ exp.codigo }}</span>
+                </td>
+                <td>
+                  <span class="estado-pill" :class="'estado-' + (exp.estado || '')">
+                    {{ traducirEstado(exp.estado) }}
+                  </span>
+                </td>
+                <td>{{ nombreSerie(exp) }}</td>
+                <td>{{ exp.clasificacion || '—' }}</td>
+                <td>{{ exp.caracter || '—' }}</td>
+                <td>{{ formatFecha(exp.fecha_apertura) }}</td>
+                <td>{{ formatFecha(exp.fecha_cierre) }}</td>
+                <td class="cell-check">
+                  <label class="row-check">
+                    <input
+                      type="checkbox"
+                      :checked="estaMarcado(exp)"
+                      :aria-label="'Incluir unidades de ' + (exp.nombre || exp.clave || 'expediente')"
+                      @change="alternarUnidades(exp)"
+                    >
+                  </label>
+                </td>
+              </tr>
+              <tr v-if="estaMarcado(exp)" class="units-row">
+                <td colspan="9">
+                  <p class="units-title">Unidades documentales de {{ etiquetaExpediente(exp) }}</p>
+                  <p v-if="!unidadesDe(exp).length" class="units-empty">Sin unidades documentales</p>
+                  <table v-else class="units-table">
+                    <thead>
+                      <tr>
+                        <th>Expediente</th>
+                        <th>Tipo</th>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="unidad in unidadesDe(exp)" :key="unidad.id">
+                        <td>{{ exp.clave || '—' }}</td>
+                        <td>{{ unidad.tipo || '—' }}</td>
+                        <td>{{ unidad.nombre || '—' }}</td>
+                        <td>{{ unidad.descripcion || '—' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
@@ -174,6 +228,7 @@ export default {
   data() {
     return {
       filtros: { ...FILTROS_VACIOS },
+      expedientesConUnidades: {},
       expedientes: [],
       fondos: [],
       subfondos: [],
@@ -234,6 +289,13 @@ export default {
       const inicio = (this.paginaActual - 1) * this.porPagina
       return this.expedientesFiltrados.slice(inicio, inicio + this.porPagina)
     },
+    todosMarcados() {
+      const lista = this.expedientesFiltrados
+      return lista.length > 0 && lista.every((exp) => this.expedientesConUnidades[exp.id])
+    },
+    totalMarcados() {
+      return this.expedientes.filter((exp) => this.expedientesConUnidades[exp.id]).length
+    },
   },
   watch: {
     expedientesFiltrados() {
@@ -248,6 +310,32 @@ export default {
     etiquetaCatalogo(item) {
       if (!item) return ''
       return item.codigo ? `${item.codigo} — ${item.nombre}` : item.nombre
+    },
+    estaMarcado(exp) {
+      return !!this.expedientesConUnidades[exp.id]
+    },
+    alternarUnidades(exp) {
+      const id = exp.id
+      const seleccion = { ...this.expedientesConUnidades }
+      if (seleccion[id]) delete seleccion[id]
+      else seleccion[id] = true
+      this.expedientesConUnidades = seleccion
+    },
+    alternarTodas() {
+      const seleccion = { ...this.expedientesConUnidades }
+      if (this.todosMarcados) {
+        this.expedientesFiltrados.forEach((exp) => { delete seleccion[exp.id] })
+      } else {
+        this.expedientesFiltrados.forEach((exp) => { seleccion[exp.id] = true })
+      }
+      this.expedientesConUnidades = seleccion
+    },
+    etiquetaExpediente(exp) {
+      return `${exp?.clave || 'Sin clave'} — ${exp?.nombre || 'Sin nombre'}`
+    },
+    unidadesDe(exp) {
+      const lista = exp?.unidades_documentales || exp?.unidadesDocumentales || []
+      return Array.isArray(lista) ? lista : []
     },
     nombreSerie(exp) {
       return exp?.serie?.nombre || exp?.subserie?.nombre || '—'
@@ -308,6 +396,11 @@ export default {
       try {
         const { data } = await axios.get('/reportes/filtrar', { params: this.filtros })
         this.expedientes = Array.isArray(data) ? data : []
+        const vigentes = {}
+        this.expedientes.forEach((exp) => {
+          if (this.expedientesConUnidades[exp.id]) vigentes[exp.id] = true
+        })
+        this.expedientesConUnidades = vigentes
       } catch (error) {
         console.error('Error filtrando expedientes:', error)
         this.expedientes = []
@@ -319,13 +412,21 @@ export default {
     async limpiarFiltros() {
       this.filtros = { ...FILTROS_VACIOS }
       this.busqueda = ''
+      this.expedientesConUnidades = {}
       await this.obtenerExpedientes()
     },
     descargarPDF() {
+      this.enviarPdf('/reportes/pdf', false)
+    },
+    descargarPdfUnidades() {
+      if (!this.totalMarcados) return
+      this.enviarPdf('/reportes/unidades/pdf', true)
+    },
+    enviarPdf(action, conUnidades) {
       this.descargando = true
       const form = document.createElement('form')
       form.method = 'GET'
-      form.action = '/reportes/pdf'
+      form.action = action
       form.target = '_blank'
 
       Object.entries(this.filtros).forEach(([key, value]) => {
@@ -336,6 +437,17 @@ export default {
         input.value = value
         form.appendChild(input)
       })
+
+      if (conUnidades) {
+        this.expedientes.forEach((exp) => {
+          if (!this.expedientesConUnidades[exp.id]) return
+          const input = document.createElement('input')
+          input.type = 'hidden'
+          input.name = 'incluir_unidades[]'
+          input.value = exp.id
+          form.appendChild(input)
+        })
+      }
 
       document.body.appendChild(form)
       form.submit()
@@ -415,6 +527,38 @@ export default {
 }
 .btn-pdf:hover:not(:disabled) { filter: brightness(1.05); }
 .btn-pdf:disabled { opacity: .65; cursor: not-allowed; }
+.btn-pdf-alt {
+  border: 1px solid var(--brand);
+  background: #fff;
+  color: var(--brand);
+  font-size: .82rem;
+  font-weight: 700;
+  padding: .55rem .95rem;
+  border-radius: .6rem;
+  cursor: pointer;
+}
+.btn-pdf-alt:hover:not(:disabled) { background: var(--brand-soft); }
+.btn-pdf-alt:disabled { opacity: .65; cursor: not-allowed; }
+
+.report-table th.cell-check,
+.report-table td.cell-check {
+  width: 7.5rem;
+  text-align: center;
+  white-space: normal;
+}
+.row-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  cursor: pointer;
+}
+.row-check input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
 
 .filters-panel {
   background: var(--surface);
@@ -484,7 +628,13 @@ export default {
 }
 .btn-ghost:hover:not(:disabled) { border-color: var(--brand); background: #f5f7fb; }
 
-.results-toolbar { margin-bottom: .85rem; }
+.results-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin-bottom: .85rem;
+}
 .search-input {
   width: 100%;
   max-width: 28rem;
@@ -541,6 +691,44 @@ export default {
 }
 .report-table tbody tr:last-child td { border-bottom: none; }
 .report-table tbody tr:hover { background: #fcfbf9; }
+.units-row td {
+  background: #faf8f5;
+  padding-top: .35rem;
+  padding-bottom: .85rem;
+}
+.units-row:hover td { background: #faf8f5; }
+.units-title {
+  margin: 0 0 .4rem;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.units-empty {
+  margin: 0;
+  font-size: .8rem;
+  color: var(--ink-soft);
+}
+.units-table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+}
+.units-table th,
+.units-table td {
+  padding: .35rem .55rem;
+  font-size: .78rem;
+  border-bottom: 1px solid var(--line);
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
+  background: transparent;
+}
+.units-table th {
+  color: var(--ink-soft);
+  font-weight: 700;
+}
 
 .cell-clave {
   font-weight: 700;

@@ -22,6 +22,8 @@ class Expediente extends Model
         'fecha_apertura',
         'fecha_cierre',
         'fecha_creacion',
+        'fecha_concentracion',
+        'ampliacion_fecha_concentracion',
         'no_legajos',
         'no_hojas',
         'no_caja',
@@ -34,6 +36,11 @@ class Expediente extends Model
         'fecha_desclasificacion',
         'id_dependencia',
         'id_departamento',
+    ];
+
+    protected $casts = [
+        'fecha_concentracion' => 'date',
+        'ampliacion_fecha_concentracion' => 'date',
     ];
 
     public function serie()

@@ -7,11 +7,14 @@ use App\Models\Expediente;
 use App\Models\Serie;
 use App\Models\Subserie;
 use App\Models\ExpedienteBaja;
+use App\Services\CicloVitalConcentracionService;
+use App\Services\CicloVitalTramiteService;
 use App\Services\InstrumentoControlService;
 use App\Services\ReglasDocumentalesService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use InvalidArgumentException;
 
 class ExpedienteController extends Controller
 {
@@ -64,7 +67,11 @@ class ExpedienteController extends Controller
         }
 
         return response()->json(
-            array_merge($expediente->toArray(), ReglasDocumentalesService::reglasExpedienteParaApi($expediente))
+            array_merge(
+                $expediente->toArray(),
+                ReglasDocumentalesService::reglasExpedienteParaApi($expediente),
+                CicloVitalConcentracionService::datosParaApi($expediente)
+            )
         );
     }
 
@@ -161,10 +168,16 @@ class ExpedienteController extends Controller
         });
 
         ReglasDocumentalesService::aplicarReglasExpediente($expediente, $request->all());
+        $expediente->unsetRelation('serie');
+        $promovido = CicloVitalTramiteService::promoverSiCumplido($expediente);
+        CicloVitalTramiteService::asegurarFechaConcentracion($expediente);
         $expediente->load(['serie', 'instrumentoControl']);
 
         return response()->json([
-            'message'    => 'Expediente creado correctamente.',
+            'message'    => $promovido
+                ? 'El plazo de trámite ya se cumplió. El expediente se guardó en concentración.'
+                : 'Expediente creado correctamente.',
+            'promovido_a_concentracion' => $promovido,
             'expediente' => array_merge(
                 $expediente->toArray(),
                 ReglasDocumentalesService::reglasExpedienteParaApi($expediente)
@@ -575,8 +588,17 @@ class ExpedienteController extends Controller
 
         $expediente->update($camposOperativos);
         ReglasDocumentalesService::aplicarReglasExpediente($expediente, $validated);
+        $expediente->unsetRelation('serie');
+        $promovido = CicloVitalTramiteService::promoverSiCumplido($expediente);
+        CicloVitalTramiteService::asegurarFechaConcentracion($expediente);
 
-        return response()->json(['message' => 'Expediente actualizado correctamente.']);
+        return response()->json([
+            'message' => $promovido
+                ? 'El plazo de trámite ya se cumplió. El expediente pasó a concentración.'
+                : 'Expediente actualizado correctamente.',
+            'promovido_a_concentracion' => $promovido,
+            'estado' => $expediente->estado,
+        ]);
     }
 
     public function cambiarEstado(Request $request, $id)
@@ -592,8 +614,45 @@ class ExpedienteController extends Controller
 
         $expediente->estado = $validated['estado'];
         $expediente->save();
+        $expediente->unsetRelation('serie');
+        $promovido = CicloVitalTramiteService::promoverSiCumplido($expediente);
+        CicloVitalTramiteService::asegurarFechaConcentracion($expediente);
 
-        return response()->json(['message' => 'Estado actualizado correctamente']);
+        return response()->json([
+            'message' => $promovido
+                ? 'El plazo de trámite ya se cumplió. El expediente pasó a concentración.'
+                : 'Estado actualizado correctamente',
+            'estado' => $expediente->estado,
+        ]);
+    }
+
+    public function ampliarConcentracion(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'anios' => 'required|integer|min:1|max:50',
+        ]);
+
+        $expediente = Expediente::with('serie')->find($id);
+        if (!$expediente) {
+            return response()->json(['message' => 'Expediente no encontrado'], 404);
+        }
+
+        try {
+            CicloVitalConcentracionService::ampliar($expediente, (int) $validated['anios']);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $expediente->load(['serie', 'instrumentoControl']);
+
+        return response()->json([
+            'message' => 'La concentración se amplió hasta el ' . Carbon::parse($expediente->ampliacion_fecha_concentracion)->format('d/m/Y') . '.',
+            'expediente' => array_merge(
+                $expediente->toArray(),
+                ReglasDocumentalesService::reglasExpedienteParaApi($expediente),
+                CicloVitalConcentracionService::datosParaApi($expediente)
+            ),
+        ]);
     }
 
     public function indexBaja()

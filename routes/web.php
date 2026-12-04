@@ -153,6 +153,7 @@ Route::get('/catalogosecciones/pdf', [CatalogoDocumentalController::class, 'gene
 
 Route::get('/reportes/filtrar', [ReporteController::class, 'filtrar']);
 Route::get('/reportes/pdf', [ReporteController::class, 'generarPDF']);
+Route::get('/reportes/unidades/pdf', [ReporteController::class, 'generarPdfUnidades']);
 
 Route::get('/catalogo/fondos', [CatalogoArchivisticoController::class, 'obtenerFondos']);
 Route::get('/catalogo/secciones', [CatalogoArchivisticoController::class, 'obtenerSecciones']);
@@ -199,6 +200,8 @@ Route::get('/expedientes/vencidos/pdf', [ExpedienteController::class, 'pdfVencid
 Route::post('/expedientes/batch', [ExpedienteController::class, 'batchByIds']);
 
 Route::put('/cambiarEstado/{id}', [ExpedienteController::class, 'cambiarEstado']);
+Route::post('/expedientes/{id}/ampliar-concentracion', [ExpedienteController::class, 'ampliarConcentracion'])
+    ->middleware('auth');
 Route::get('/indexbaja', [ExpedienteController::class, 'indexbaja']);
 
 

@@ -4,8 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
-use App\Models\Expediente;
-use Carbon\Carbon;
+use App\Services\CicloVitalConcentracionService;
+use App\Services\CicloVitalTramiteService;
 use Illuminate\Support\Facades\Auth;
 
 class AppServiceProvider extends ServiceProvider
@@ -40,23 +40,30 @@ public function boot()
             return;
         }
 
-        $hoy = Carbon::today();
-        $seisMesesDespues = $hoy->copy()->addMonths(6);
+        CicloVitalTramiteService::promoverVencidos(
+            (int) $user->id_dependencia,
+            (int) $user->id_departamento
+        );
+        CicloVitalTramiteService::rellenarFechasConcentracionExistentes(
+            (int) $user->id_dependencia,
+            (int) $user->id_departamento
+        );
 
-        $vencidos = Expediente::where('id_dependencia', $user->id_dependencia)
-            ->where('id_departamento', $user->id_departamento)
-            ->whereNotNull('fecha_cierre')
-            ->where('fecha_cierre', '<=', $hoy)
-            ->get();
+        $porVencerTramite = CicloVitalTramiteService::expedientesPorVencer(
+            (int) $user->id_dependencia,
+            (int) $user->id_departamento
+        );
+        $porVencerConcentracion = CicloVitalConcentracionService::expedientesPorVencer(
+            (int) $user->id_dependencia,
+            (int) $user->id_departamento
+        );
+        $vencidosConcentracion = CicloVitalConcentracionService::expedientesVencidos(
+            (int) $user->id_dependencia,
+            (int) $user->id_departamento
+        );
 
-        $porVencer = Expediente::where('id_dependencia', $user->id_dependencia)
-            ->where('id_departamento', $user->id_departamento)
-            ->whereNotNull('fecha_cierre')
-            ->whereBetween('fecha_cierre', [$hoy->copy()->addDay(), $seisMesesDespues])
-            ->get();
-
-        $view->with('expedientesVencidos', $vencidos)
-             ->with('expedientesPorVencer', $porVencer);
+        $view->with('expedientesVencidos', $vencidosConcentracion)
+             ->with('expedientesPorVencer', $porVencerTramite->concat($porVencerConcentracion));
     });
 }
 }

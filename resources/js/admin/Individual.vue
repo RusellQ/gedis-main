@@ -42,6 +42,17 @@
                         <div class="col-md-4"><strong>Fecha de Cierre:</strong> {{ formatDate(expediente.fecha_cierre)
                             }}</div>
                     </div>
+                    <div v-if="expediente.estado === 'en_concentracion'" class="row mt-3">
+                        <div class="col-md-6"><strong>Ingreso a concentración:</strong> {{
+                            formatDate(expediente.fecha_concentracion) }}</div>
+                        <div class="col-md-6"><strong>Vence la concentración:</strong> {{
+                            formatDate(expediente.fecha_limite_concentracion) }}</div>
+                    </div>
+                    <p v-if="debeDecidirConcentracion" class="mt-3 mb-0 text-center">
+                        {{ expediente.concentracion_vencida
+                            ? 'El plazo de concentración ya se cumplió. Elige qué hacer con el expediente.'
+                            : 'El plazo de concentración está por cumplirse. Elige qué hacer con el expediente.' }}
+                    </p>
 
                     <!-- Botones según estado -->
                     <div class="row mt-4">
@@ -50,6 +61,18 @@
                                 @click="cambiarEstado('en_concentracion')">
                                 Mandar a concentración
                             </button>
+
+                            <template v-else-if="debeDecidirConcentracion">
+                                <button class="btn btn-warning mx-1 mb-2" @click="ampliarConcentracion">
+                                    Ampliar concentración
+                                </button>
+                                <button class="btn btn-success mx-1 mb-2" @click="cambiarEstado('en_historico')">
+                                    Mandar a histórico
+                                </button>
+                                <button class="btn btn-danger mx-1 mb-2" @click="darDeBaja">
+                                    Dar de baja
+                                </button>
+                            </template>
 
                             <button v-else-if="expediente.estado === 'en_concentracion'" class="btn btn-success"
                                 @click="cambiarEstado('en_historico')">
@@ -86,6 +109,11 @@ export default {
             cargandoCambio: false,
         };
     },
+    computed: {
+        debeDecidirConcentracion() {
+            return !!(this.expediente?.concentracion_vencida || this.expediente?.concentracion_por_vencer);
+        },
+    },
     mounted() {
         this.cargarExpediente();
     },
@@ -98,7 +126,11 @@ export default {
         },
         formatDate(date) {
             if (!date) return 'No especificada';
-            return new Date(date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+            const solo = String(date).slice(0, 10);
+            const partes = solo.split('-');
+            if (partes.length !== 3) return 'No especificada';
+            const fecha = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+            return fecha.toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
         },
         claseEstado(estado) {
             switch (estado) {
@@ -151,6 +183,44 @@ export default {
 
             } catch (error) {
                 Swal.fire('Error', 'No se pudo cambiar el estado.', 'error');
+            } finally {
+                this.cargandoCambio = false;
+            }
+        },
+
+        async ampliarConcentracion() {
+            if (this.cargandoCambio) return;
+
+            const { value: anios, isConfirmed } = await Swal.fire({
+                title: 'Ampliar concentración',
+                text: 'Indica cuántos años más permanecerá en concentración.',
+                input: 'number',
+                inputValue: 2,
+                inputAttributes: { min: 1, max: 50, step: 1 },
+                showCancelButton: true,
+                confirmButtonText: 'Ampliar',
+                cancelButtonText: 'Cancelar',
+                reverseButtons: true,
+                inputValidator: (value) => {
+                    const numero = Number(value);
+                    if (!Number.isInteger(numero) || numero < 1 || numero > 50) {
+                        return 'Indica un número de años entre 1 y 50';
+                    }
+                    return null;
+                },
+            });
+
+            if (!isConfirmed) return;
+
+            this.cargandoCambio = true;
+            try {
+                const { data } = await axios.post(`/expedientes/${this.expediente.id}/ampliar-concentracion`, {
+                    anios: Number(anios),
+                });
+                this.expediente = data.expediente;
+                await Swal.fire('Concentración ampliada', data.message, 'success');
+            } catch (error) {
+                Swal.fire('Error', error.response?.data?.message || 'No se pudo ampliar la concentración.', 'error');
             } finally {
                 this.cargandoCambio = false;
             }
