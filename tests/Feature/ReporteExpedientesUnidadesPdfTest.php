@@ -24,6 +24,66 @@ class ReporteExpedientesUnidadesPdfTest extends TestCase
         $this->assertStringNotContainsString('Unidades documentales', $html);
         $this->assertStringNotContainsString('Solicitud de acceso', $html);
         $this->assertStringNotContainsString('documentos/secreto.pdf', $html);
+        $this->assertStringNotContainsString('Fondo:', $html);
+    }
+
+    public function test_el_inventario_muestra_filtros_elegidos_y_columnas_nuevas(): void
+    {
+        $expediente = $this->expediente([]);
+        $expediente->no_legajos = 4;
+        $expediente->ubicacion_topografica = 'Archivo de concentración, estante 2';
+        $expediente->observacion = 'Caja en buen estado';
+        $expediente->serie = (object) ['plazo_at' => 2, 'plazo_ac' => 3];
+
+        $html = view('pdf.expedientes', [
+            'expedientes' => collect([$expediente]),
+            'estadoFiltro' => null,
+            'fechaInicio' => null,
+            'fechaFin' => null,
+            'filtrosCatalogo' => [
+                ['etiqueta' => 'Fondo', 'valor' => '01 — Gobierno'],
+                ['etiqueta' => 'Serie', 'valor' => '1C — Correspondencia'],
+            ],
+        ])->render();
+
+        $this->assertStringContainsString('Fondo:', $html);
+        $this->assertStringContainsString('01 — Gobierno', $html);
+        $this->assertStringContainsString('Serie:', $html);
+        $this->assertStringContainsString('1C — Correspondencia', $html);
+        $this->assertStringNotContainsString('Subfondo:', $html);
+        $this->assertStringNotContainsString('Sección:', $html);
+        $this->assertStringNotContainsString('Subserie:', $html);
+
+        preg_match_all('/<tr>(.*?)<\/tr>/s', $html, $filas);
+        $encabezado = $filas[1][0];
+        $subencabezado = $filas[1][1];
+
+        $this->assertLessThan(
+            strpos($encabezado, 'CÓDIGO DE CLASIFICACIÓN ARCHIVÍSTICA'),
+            strpos($encabezado, 'NÚMERO CONSECUTIVO')
+        );
+        $this->assertLessThan(
+            strpos($encabezado, 'NÚMERO DE FOJAS'),
+            strpos($encabezado, 'NO. DE LEGAJOS')
+        );
+        $this->assertLessThan(
+            strpos($encabezado, 'UBICACIÓN DEL DOCUMENTO'),
+            strpos($encabezado, 'VIGENCIA DOCUMENTAL')
+        );
+        $this->assertLessThan(
+            strpos($encabezado, 'OBSERVACIONES'),
+            strpos($encabezado, 'UBICACIÓN DEL DOCUMENTO')
+        );
+        $this->assertLessThan(strpos($subencabezado, '>AC<'), strpos($subencabezado, '>AT<'));
+        $this->assertLessThan(strpos($subencabezado, 'TOTAL DE AÑOS'), strpos($subencabezado, '>AC<'));
+
+        $this->assertStringContainsString('>1<', $html);
+        $this->assertStringContainsString('>4<', $html);
+        $this->assertStringContainsString('>2<', $html);
+        $this->assertStringContainsString('>3<', $html);
+        $this->assertStringContainsString('>5<', $html);
+        $this->assertStringContainsString('Archivo de concentración, estante 2', $html);
+        $this->assertStringContainsString('Caja en buen estado', $html);
     }
 
     public function test_pdf_de_unidades_agrupa_tipo_nombre_y_descripcion(): void

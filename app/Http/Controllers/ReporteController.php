@@ -166,12 +166,15 @@ public function generarPDF(Request $request)
         'instrumentoControl',
     ])->get();
 
+    $filtrosCatalogo = $this->filtrosCatalogoSeleccionados($request);
+
     // Generar PDF
     $pdf = Pdf::loadView('pdf.expedientes', compact(
         'expedientes',
         'estadoFiltro',
         'fechaInicio',
-        'fechaFin'
+        'fechaFin',
+        'filtrosCatalogo'
     ))->setPaper('legal', 'landscape');
 
     return $pdf->download('reporte_expedientes.pdf');
@@ -276,6 +279,39 @@ public function generarPdfUnidades(Request $request)
     public function subseries()
     {
         return response()->json($this->catalogoQuery(Subserie::query(), ['id', 'nombre', 'codigo', 'id_serie'])->get(), 200);
+    }
+
+    private function filtrosCatalogoSeleccionados(Request $request): array
+    {
+        $niveles = [
+            ['id_fondo', Fondo::class, 'Fondo'],
+            ['id_subfondo', Subfondo::class, 'Subfondo'],
+            ['id_seccion', Seccion::class, 'Sección'],
+            ['id_serie', Serie::class, 'Serie'],
+            ['id_subserie', Subserie::class, 'Subserie'],
+        ];
+
+        $filtros = [];
+
+        foreach ($niveles as [$parametro, $modelo, $etiqueta]) {
+            if (!$request->filled($parametro)) {
+                continue;
+            }
+
+            $registro = $modelo::query()->find($request->input($parametro));
+            if (!$registro) {
+                continue;
+            }
+
+            $filtros[] = [
+                'etiqueta' => $etiqueta,
+                'valor' => $registro->codigo
+                    ? $registro->codigo.' — '.$registro->nombre
+                    : $registro->nombre,
+            ];
+        }
+
+        return $filtros;
     }
 
     private function catalogoQuery($query, array $columns)

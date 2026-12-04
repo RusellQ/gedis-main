@@ -71,6 +71,19 @@
         th {
             background-color: #f0f0f0;
         }
+
+        table {
+            font-size: 8px;
+        }
+
+        .filtros-catalogo {
+            margin: 0 0 4px;
+            font-size: 11px;
+        }
+
+        .filtros-catalogo p {
+            margin: 2px 0;
+        }
     </style>
 </head>
 
@@ -107,24 +120,37 @@
         @endif
     </div>
 
+    @if(count($filtrosCatalogo ?? []))
+    <div class="filtros-catalogo">
+        @foreach($filtrosCatalogo as $filtro)
+        <p><strong>{{ $filtro['etiqueta'] }}:</strong> {{ $filtro['valor'] }}</p>
+        @endforeach
+    </div>
+    @endif
+
     <table>
     <thead>
         <tr>
+            <th rowspan="2" style="width: 4%;">NÚMERO CONSECUTIVO</th>
             <th rowspan="2" style="width: 8%;">CÓDIGO DE CLASIFICACIÓN ARCHIVÍSTICA</th>
             <th rowspan="2" style="width: 6%;">NO. IDENTIFICACIÓN DEL EXPEDIENTE</th>
-            <th rowspan="2" style="width: 12%;">NOMBRE DEL EXPEDIENTE</th>
-            <th rowspan="2" style="width: 14%;">DESCRIPCIÓN DEL ASUNTO DEL EXPEDIENTE</th>
+            <th rowspan="2" style="width: 10%;">NOMBRE DEL EXPEDIENTE</th>
+            <th rowspan="2" style="width: 11%;">DESCRIPCIÓN DEL ASUNTO DEL EXPEDIENTE</th>
 
-            <th colspan="2" style="width: 10%;">FECHAS EXTREMAS</th>
+            <th colspan="2" style="width: 8%;">FECHAS EXTREMAS</th>
 
-            <th rowspan="2" style="width: 6%;">NÚMERO DE FOJAS</th>
+            <th rowspan="2" style="width: 4%;">NO. DE LEGAJOS</th>
+            <th rowspan="2" style="width: 4%;">NÚMERO DE FOJAS</th>
 
-            <th colspan="2" style="width: 8%;">TRADICIÓN DOCUMENTAL</th>
-            <th colspan="2" style="width: 8%;">SOPORTE DOCUMENTAL</th>
+            <th colspan="2" style="width: 6%;">TRADICIÓN DOCUMENTAL</th>
+            <th colspan="2" style="width: 6%;">SOPORTE DOCUMENTAL</th>
 
-            <th colspan="3" style="width: 9%;">VALOR DOCUMENTAL</th>
+            <th colspan="3" style="width: 7%;">VALOR DOCUMENTAL</th>
 
-            <th colspan="2" style="width: 8%;">VIGENCIA DOCUMENTAL</th>
+            <th colspan="3" style="width: 9%;">VIGENCIA DOCUMENTAL</th>
+
+            <th rowspan="2" style="width: 8%;">UBICACIÓN DEL DOCUMENTO</th>
+            <th rowspan="2" style="width: 9%;">OBSERVACIONES</th>
         </tr>
 
         <tr>
@@ -143,12 +169,23 @@
 
             <th>AT</th>
             <th>AC</th>
+            <th>TOTAL DE AÑOS</th>
         </tr>
     </thead>
 
     <tbody>
         @foreach($expedientes as $exp)
+        @php
+            $seriePdf = $exp->serie ?? null;
+            $aniosAt = $seriePdf?->plazo_at ?? ($exp->vigencia ?? null);
+            $aniosAc = $seriePdf?->plazo_ac ?? null;
+            $totalAnios = (is_numeric($aniosAt) || is_numeric($aniosAc))
+                ? ((int) $aniosAt + (int) $aniosAc)
+                : '';
+        @endphp
         <tr>
+            <td style="text-align:center;">{{ $loop->iteration }}</td>
+
             <!-- Código de clasificación -->
             <td>{{ $exp->clave }}</td>
 
@@ -168,6 +205,8 @@
             <td>
                 {{ $exp->fecha_cierre ? \Carbon\Carbon::parse($exp->fecha_cierre)->format('d/m/Y') : '' }}
             </td>
+
+            <td style="text-align:center;">{{ $exp->no_legajos ?? '' }}</td>
 
             <!-- Número de fojas -->
             <td>{{ $exp->no_hojas }}</td>
@@ -200,12 +239,12 @@
             </td>
 
             <!-- Vigencia documental -->
-            <td style="text-align:center;">
-                {{ $exp->vigencia }}
-            </td>
-            <td style="text-align:center;">
-                {{ $exp->tiempo_conservacion }}
-            </td>
+            <td style="text-align:center;">{{ $aniosAt }}</td>
+            <td style="text-align:center;">{{ $aniosAc }}</td>
+            <td style="text-align:center;">{{ $totalAnios }}</td>
+
+            <td>{{ $exp->ubicacion_topografica ?? '' }}</td>
+            <td>{{ $exp->observacion ?? '' }}</td>
         </tr>
         @endforeach
     </tbody>
